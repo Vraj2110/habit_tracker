@@ -51,6 +51,11 @@ fun LoginScreen(
 
     val uiState by authViewModel.uiState.collectAsStateWithLifecycle()
 
+    // Reset error/state when screen opens
+    LaunchedEffect(Unit) {
+        authViewModel.resetState()
+    }
+
     // Navigate only after successful login
     LaunchedEffect(uiState.isSuccess) {
         if (uiState.isSuccess) {
@@ -242,7 +247,7 @@ fun LoginScreen(
                         password
                     )
                 },
-                enabled = !uiState.isLoading,
+                enabled = email.isNotBlank(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(55.dp)
@@ -284,6 +289,7 @@ fun LoginScreen(
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
                     modifier = Modifier.clickable {
+                        authViewModel.resetState()
                         navController.navigate(Routes.Signup)
                     }
                 )
