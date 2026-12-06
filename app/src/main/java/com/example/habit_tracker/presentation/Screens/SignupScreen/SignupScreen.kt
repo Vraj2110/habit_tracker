@@ -2,56 +2,65 @@ package com.example.habit_tracker.presentation.Screens.SignupScreen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.habit_tracker.presentation.UiComponent.TopBar
+import com.example.habit_tracker.presentation.data.roomdatabase.Appdatabase
 import com.example.habit_tracker.presentation.naviagtion.Routes
+import com.example.habit_tracker.presentation.repository.AuthRepository
+import com.example.habit_tracker.presentation.viewmodel.AuthViewModel
+import com.example.habit_tracker.presentation.viewmodel.AuthViewModelFactory
+import com.example.habit_tracker.presentation.viewmodel.SimplePasswordHasher
 import com.example.habit_tracker.ui.theme.Appdefault
 
 @Composable
 fun SignupScreen(
     navController: NavController,
     darkTheme: Boolean = false,
-    onThemeToggle: () -> Unit = {}
+    onThemeToggle: () -> Unit = {},
+    authViewModel: AuthViewModel = viewModel(
+        factory = AuthViewModelFactory(
+            AuthRepository(Appdatabase.getDatabase(LocalContext.current.applicationContext).userdao()),
+            SimplePasswordHasher()
+        )
+    )
 ) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    var confirmPasswordVisible by remember { mutableStateOf(false) }
+
+    val uiState by authViewModel.uiState.collectAsStateWithLifecycle()
+
+    // Navigate only after successful signup
+    LaunchedEffect(uiState.isSuccess) {
+        if (uiState.isSuccess) {
+            navController.navigate(Routes.Task) {
+                popUpTo(Routes.Signup) {
+                    inclusive = true
+                }
+                launchSingleTop = true
+            }
+            authViewModel.resetState()
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -59,63 +68,68 @@ fun SignupScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         Spacer(modifier = Modifier.height(40.dp))
-        TopBar(darkTheme = darkTheme, onThemeToggle = onThemeToggle)
+
+        TopBar(
+            darkTheme = darkTheme,
+            onThemeToggle = onThemeToggle
+        )
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
         ) {
-            Spacer(modifier = Modifier.height(25.dp))
+            Spacer(modifier = Modifier.height(35.dp))
+
             Text(
-                text = "Make room for progress",
+                text = "Create Account",
                 fontSize = 25.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground
             )
 
-            Spacer(modifier = Modifier.height(5.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "Create your account and find your focus",
+                text = "Sign up to start tracking your habits.",
                 fontSize = 13.sp,
-                fontWeight = FontWeight.Normal,
-                color = Color.Gray,
-                textAlign = TextAlign.Start
+                color = Color.Gray
             )
 
             Spacer(modifier = Modifier.height(25.dp))
 
             Text(
-                text = "Full Name",
+                text = "Name",
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
                 color = MaterialTheme.colorScheme.onBackground
             )
 
             Spacer(modifier = Modifier.height(8.dp))
+
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                placeholder = { Text("Your full name") },
-                maxLines = 1,
+                placeholder = { Text("John Doe") },
+                singleLine = true,
+                enabled = !uiState.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(end = 10.dp),
                 shape = RoundedCornerShape(15.dp),
                 colors = TextFieldDefaults.colors(
-                    unfocusedContainerColor = if (darkTheme) Color(0xFF161920) else Color.White,
-                    focusedContainerColor = if (darkTheme) Color(0xFF161920) else Color.White,
+                    unfocusedContainerColor =
+                        if (darkTheme) Color(0xFF161920) else Color.White,
+                    focusedContainerColor =
+                        if (darkTheme) Color(0xFF161920) else Color.White,
                     unfocusedIndicatorColor = Appdefault.copy(alpha = 0.5f),
                     focusedIndicatorColor = Appdefault,
                     unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-                    focusedTextColor = MaterialTheme.colorScheme.onBackground,
-                    unfocusedPlaceholderColor = Color.Gray,
-                    focusedPlaceholderColor = Color.Gray
+                    focusedTextColor = MaterialTheme.colorScheme.onBackground
                 )
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Text(
                 text = "Email",
@@ -125,28 +139,30 @@ fun SignupScreen(
             )
 
             Spacer(modifier = Modifier.height(8.dp))
+
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
                 placeholder = { Text("you@example.com") },
-                maxLines = 1,
+                singleLine = true,
+                enabled = !uiState.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(end = 10.dp),
                 shape = RoundedCornerShape(15.dp),
                 colors = TextFieldDefaults.colors(
-                    unfocusedContainerColor = if (darkTheme) Color(0xFF161920) else Color.White,
-                    focusedContainerColor = if (darkTheme) Color(0xFF161920) else Color.White,
+                    unfocusedContainerColor =
+                        if (darkTheme) Color(0xFF161920) else Color.White,
+                    focusedContainerColor =
+                        if (darkTheme) Color(0xFF161920) else Color.White,
                     unfocusedIndicatorColor = Appdefault.copy(alpha = 0.5f),
                     focusedIndicatorColor = Appdefault,
                     unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-                    focusedTextColor = MaterialTheme.colorScheme.onBackground,
-                    unfocusedPlaceholderColor = Color.Gray,
-                    focusedPlaceholderColor = Color.Gray
+                    focusedTextColor = MaterialTheme.colorScheme.onBackground
                 )
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Text(
                 text = "Password",
@@ -156,109 +172,113 @@ fun SignupScreen(
             )
 
             Spacer(modifier = Modifier.height(8.dp))
+
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                placeholder = { Text("Create a password") },
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                placeholder = { Text("Enter your password") },
+                visualTransformation =
+                    if (passwordVisible) VisualTransformation.None
+                    else PasswordVisualTransformation(),
                 trailingIcon = {
-                    val image = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff
-                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                        Icon(imageVector = image, contentDescription = if (passwordVisible) "Hide password" else "Show password", tint = Color.Gray)
+                    val image =
+                        if (passwordVisible) Icons.Default.Visibility
+                        else Icons.Default.VisibilityOff
+
+                    IconButton(
+                        onClick = { passwordVisible = !passwordVisible }
+                    ) {
+                        Icon(
+                            imageVector = image,
+                            contentDescription = "Toggle password visibility",
+                            tint = Color.Gray
+                        )
                     }
                 },
-                maxLines = 1,
+                singleLine = true,
+                enabled = !uiState.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(end = 10.dp),
                 shape = RoundedCornerShape(15.dp),
                 colors = TextFieldDefaults.colors(
-                    unfocusedContainerColor = if (darkTheme) Color(0xFF161920) else Color.White,
-                    focusedContainerColor = if (darkTheme) Color(0xFF161920) else Color.White,
+                    unfocusedContainerColor =
+                        if (darkTheme) Color(0xFF161920) else Color.White,
+                    focusedContainerColor =
+                        if (darkTheme) Color(0xFF161920) else Color.White,
                     unfocusedIndicatorColor = Appdefault.copy(alpha = 0.5f),
                     focusedIndicatorColor = Appdefault,
                     unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-                    focusedTextColor = MaterialTheme.colorScheme.onBackground,
-                    unfocusedPlaceholderColor = Color.Gray,
-                    focusedPlaceholderColor = Color.Gray
+                    focusedTextColor = MaterialTheme.colorScheme.onBackground
                 )
             )
+
+            // Display authentication error
+            uiState.error?.let { error ->
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = error,
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 13.sp
+                )
+            }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = "Confirm Password",
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedTextField(
-                value = confirmPassword,
-                onValueChange = { confirmPassword = it },
-                placeholder = { Text("Re-enter your password") },
-                visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = {
-                    val image = if (confirmPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff
-                    IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
-                        Icon(imageVector = image, contentDescription = if (confirmPasswordVisible) "Hide password" else "Show password", tint = Color.Gray)
-                    }
-                },
-                maxLines = 1,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(end = 10.dp),
-                shape = RoundedCornerShape(15.dp),
-                colors = TextFieldDefaults.colors(
-                    unfocusedContainerColor = if (darkTheme) Color(0xFF161920) else Color.White,
-                    focusedContainerColor = if (darkTheme) Color(0xFF161920) else Color.White,
-                    unfocusedIndicatorColor = Appdefault.copy(alpha = 0.5f),
-                    focusedIndicatorColor = Appdefault,
-                    unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-                    focusedTextColor = MaterialTheme.colorScheme.onBackground,
-                    unfocusedPlaceholderColor = Color.Gray,
-                    focusedPlaceholderColor = Color.Gray
-                )
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
             Button(
-                onClick = { navController.navigate(Routes.Task) },
+                onClick = {
+                    authViewModel.signup(
+                        name.trim(),
+                        email.trim(),
+                        password
+                    )
+                },
+                enabled = !uiState.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(55.dp)
                     .padding(end = 10.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Text(
-                    text = "Sign Up",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                if (uiState.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = "Sign Up",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Login Link
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(end = 10.dp),
                 horizontalArrangement = Arrangement.Center
             ) {
-                Text("Already have an account? ", color = Color.Gray, fontSize = 14.sp)
+                Text(
+                    "Already have an account? ",
+                    color = Color.Gray,
+                    fontSize = 14.sp
+                )
+
                 Text(
                     text = "Log In",
                     color = Appdefault,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    modifier = Modifier.clickable { navController.popBackStack() }
+                    modifier = Modifier.clickable {
+                        navController.navigate(Routes.Login)
+                    }
                 )
-
-
-
             }
 
             Spacer(modifier = Modifier.weight(1f))

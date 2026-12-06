@@ -35,7 +35,7 @@ class AuthViewModel(
 
                 if (existingUser != null) {
                     _uiState.value = AuthUiState(
-                        message = "Email alredy registered"
+                        error = "Email already registered"
                     )
                     return@launch
                 }
@@ -52,11 +52,11 @@ class AuthViewModel(
 
                 _uiState.value = AuthUiState(
                     isSuccess = true,
-                    message = "Account created succesfully"
+                    message = "Account created successfully"
                 )
             } catch (e: Exception) {
                 _uiState.value = AuthUiState(
-                    message = "signnup-failed: ${e.message}"
+                    error = "Signup failed: ${e.message}"
                 )
             }
         }
@@ -76,7 +76,7 @@ class AuthViewModel(
 
                 if (user == null) {
                     _uiState.value = AuthUiState(
-                        message = "User not found"
+                        error = "User not found"
                     )
                     return@launch
                 }
@@ -91,14 +91,18 @@ class AuthViewModel(
                     )
                 } else {
                     _uiState.value = AuthUiState(
-                        message = "Incorrect password"
+                        error = "Incorrect password"
                     )
                 }
             } catch (e: Exception) {
                 _uiState.value = AuthUiState(
-                    message = "Login failed: ${e.message}"
+                    error = "Login failed: ${e.message}"
                 )
             }
         }
+    }
+
+    fun resetState() {
+        _uiState.value = AuthUiState()
     }
 }

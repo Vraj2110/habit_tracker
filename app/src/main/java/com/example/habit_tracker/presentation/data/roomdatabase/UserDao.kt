@@ -21,5 +21,5 @@ interface UserDao {
     suspend fun deleteUser(user: User)
 
     @Query("SELECT * FROM appdatabase WHERE email = :email LIMIT 1")
-    suspend fun getUserByEmail(email: String): User
+    suspend fun getUserByEmail(email: String): User?
 }
