@@ -29,14 +29,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.habit_tracker.presentation.UiComponent.getUserInitials
 import com.example.habit_tracker.ui.theme.Appdefault
 
 @Preview
 @Composable
-fun ProfileTopBar( darkTheme: Boolean = false,
-                   userInitials: String = "VD",
-                   onThemeToggle: () -> Unit = {},
-                   onProfileClick: () -> Unit = {}
+fun ProfileTopBar(
+    darkTheme: Boolean = false,
+    userInitials: String = "VD",
+    onThemeToggle: () -> Unit = {},
+    onProfileClick: () -> Unit = {}
 ) {
     Row(
         modifier = Modifier
@@ -123,7 +125,7 @@ fun ProfileTopBar( darkTheme: Boolean = false,
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = userInitials.take(2).uppercase(),
+                        text = getUserInitials(userInitials),
                         color = if (darkTheme) Color(0xFFA5B4FC) else Appdefault,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold

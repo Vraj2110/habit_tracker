@@ -14,6 +14,7 @@ import com.example.habit_tracker.presentation.Screens.Tasks.TaskScreen
 import com.example.habit_tracker.presentation.Screens.loginscreen.LoginScreen
 import com.example.habit_tracker.presentation.data.roomdatabase.Appdatabase
 import com.example.habit_tracker.presentation.repository.AuthRepository
+import com.example.habit_tracker.presentation.repository.SessionManager
 import com.example.habit_tracker.presentation.viewmodel.AuthViewModel
 import com.example.habit_tracker.presentation.viewmodel.AuthViewModelFactory
 import com.example.habit_tracker.presentation.viewmodel.SimplePasswordHasher
@@ -24,12 +25,17 @@ fun NavGraph(darkTheme: Boolean, onThemeToggle: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val authViewModel: AuthViewModel = viewModel(
         factory = AuthViewModelFactory(
-            AuthRepository(Appdatabase.getDatabase(context).userdao()),
+            AuthRepository(
+                Appdatabase.getDatabase(context).userdao(),
+                SessionManager(context)
+            ),
             SimplePasswordHasher()
         )
     )
 
-    NavHost(navController = navController, startDestination = Routes.Login) {
+    val startDestination: Routes = if (authViewModel.isUserLoggedIn()) Routes.Task else Routes.Login
+
+    NavHost(navController = navController, startDestination = startDestination) {
         composable<Routes.Login> {
             LoginScreen(
                 navController = navController,
@@ -56,7 +62,12 @@ fun NavGraph(darkTheme: Boolean, onThemeToggle: () -> Unit) {
             GroupScreen(navController, darkTheme, onThemeToggle)
         }
         composable<Routes.Profile> {
-            ProfileScreen(navController, darkTheme, onThemeToggle)
+            ProfileScreen(
+                navController = navController,
+                darkTheme = darkTheme,
+                onThemeToggle = onThemeToggle,
+                authViewModel = authViewModel
+            )
         }
     }
 }

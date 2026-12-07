@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.habit_tracker.presentation.UiComponent.getUserInitials
 import com.example.habit_tracker.ui.theme.Appdefault
 
 @Preview
@@ -124,7 +125,7 @@ fun TaskTopbar(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = userInitials.take(2).uppercase(),
+                        text = getUserInitials(userInitials),
                         color = if (darkTheme) Color(0xFFA5B4FC) else Appdefault,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold

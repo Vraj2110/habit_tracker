@@ -19,23 +19,45 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.habit_tracker.presentation.UiComponent.MyBottomNavBar
+import com.example.habit_tracker.presentation.data.roomdatabase.Appdatabase
 import com.example.habit_tracker.presentation.naviagtion.Routes
+import com.example.habit_tracker.presentation.repository.AuthRepository
+import com.example.habit_tracker.presentation.repository.SessionManager
+import com.example.habit_tracker.presentation.viewmodel.AuthViewModel
+import com.example.habit_tracker.presentation.viewmodel.AuthViewModelFactory
+import com.example.habit_tracker.presentation.viewmodel.SimplePasswordHasher
 import com.example.habit_tracker.ui.theme.Appdefault
 
 @Composable
 fun TaskScreen(
     navController: NavController,
     darkTheme: Boolean = false,
-    onThemeToggle: () -> Unit = {}
+    onThemeToggle: () -> Unit = {},
+    authViewModel: AuthViewModel = viewModel(
+        factory = AuthViewModelFactory(
+            AuthRepository(
+                Appdatabase.getDatabase(LocalContext.current.applicationContext).userdao(),
+                SessionManager(LocalContext.current.applicationContext)
+            ),
+            SimplePasswordHasher()
+        )
+    )
 ) {
+    val uiState by authViewModel.uiState.collectAsStateWithLifecycle()
+    val userName = uiState.currentUser?.name ?: ""
+
     val todayTasks = listOf(
         TaskItem("Review homepage wireframes", "Design Studio", "High", "Today, 10:00 AM", false),
         TaskItem("Prepare sprint planning", "Product Team", "Medium", "Today, 11:30 AM", false),
@@ -43,7 +65,14 @@ fun TaskScreen(
     )
 
     Scaffold(
-        topBar = { TaskTopbar(darkTheme = darkTheme, onThemeToggle = onThemeToggle) },
+        topBar = {
+            TaskTopbar(
+                darkTheme = darkTheme,
+                userInitials = userName,
+                onThemeToggle = onThemeToggle,
+                onProfileClick = { navController.navigate(Routes.Profile) }
+            )
+        },
         bottomBar = { MyBottomNavBar(navController, Routes.Task) }
     ) { innerPadding ->
         Column(
